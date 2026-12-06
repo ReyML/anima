@@ -6,12 +6,12 @@
     <title>Anima | How a Soul Might Look</title>
     <meta
       name="description"
-      content="An interactive 3D optical and acoustic study imagining what a soul would look like: nested volumetric strata, pool-floor refraction, kintsugi memory folds, and standing waves between two presences."
+      content="An interactive WebGL2 optical and acoustic study imagining what a soul would look like: refraction, inner strata, kintsugi memory folds, and standing waves between two presences."
     />
     <meta property="og:title" content="Anima | How a Soul Might Look" />
     <meta
       property="og:description"
-      content="Orbit a living 3D refraction study of a soul: concentric time-strata, kintsugi memory seams, electric outer tendrils, and two-soul interference."
+      content="An interactive study in how a soul might look: shifting pool-floor caustics, braided core strata, silk filaments, kintsugi memory seams, and two-soul interference."
     />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://reyml.github.io/anima/og.png" />
@@ -19,7 +19,7 @@
     <meta name="twitter:title" content="Anima | How a Soul Might Look" />
     <meta
       name="twitter:description"
-      content="An interactive 3D study of what a soul might look like: nested optical refraction, kintsugi memory folds, and relational standing waves."
+      content="An interactive study of how a soul might look: refraction, braided strata, kintsugi memory folds, and relational standing waves."
     />
     <meta name="twitter:image" content="https://reyml.github.io/anima/og.png" />
 
@@ -30,23 +30,14 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./styles.css" />
-
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "./vendor/three/build/three.module.min.js",
-          "three/addons/": "./vendor/three/addons/"
-        }
-      }
-    </script>
   </head>
   <body>
-    <canvas id="soul-canvas" aria-label="Interactive 3D visualization of a soul as nested refraction, braided filaments, and memory seams"></canvas>
+    <canvas id="soul-canvas" aria-label="Interactive visualization of a soul as shifting light, caustics, and silk filaments"></canvas>
 
     <div id="webgl-fallback" class="fallback" hidden>
       <div class="fallback-card">
         <h1>ANIMA</h1>
-        <p>This interactive 3D study requires WebGL2 to render live volumetric refraction and braided filaments.</p>
+        <p>This interactive study requires WebGL2 to render live optical caustics and filament currents.</p>
       </div>
     </div>
 
@@ -54,7 +45,7 @@
     <header class="hud-top">
       <div class="brand">
         <h1 class="brand-title">ANIMA</h1>
-        <p class="brand-sub">A 3D study in how a soul might look</p>
+        <p class="brand-sub">A study in how a soul might look</p>
       </div>
 
       <div class="top-actions ui-interactive">
@@ -87,14 +78,14 @@
     <!-- Bottom-Left Live Field Note -->
     <aside class="field-caption" aria-live="polite">
       <p id="field-note" class="field-note">
-        At stillness, nested strata turn slowly at the core while fine filaments listen to the dark room.
+        At stillness, the core keeps its own slow tide while the edges listen quietly to the room.
       </p>
       <div class="field-meta">
         <span id="gesture-hint" class="gesture-hint">
-          Drag to orbit &middot; Scroll to peer inside &middot; Hold in place to etch an imprint
+          Move gently to warm &middot; Move fast to startle &middot; Press and hold to leave an imprint
         </span>
         <span class="meta-dot" aria-hidden="true">&middot;</span>
-        <span id="imprint-count" class="imprint-count">4 ancestral imprints</span>
+        <span id="imprint-count" class="imprint-count">3 ancestral imprints</span>
       </div>
     </aside>
 
@@ -102,7 +93,7 @@
     <section id="traits-panel" class="traits-panel ui-interactive" aria-label="Soul traits and geometry">
       <div class="traits-header">
         <span class="traits-title">Anatomy &amp; Seed</span>
-        <span class="traits-hint">Every volume weaves differently</span>
+        <span class="traits-hint">Every field weaves differently</span>
       </div>
 
       <div class="trait-row">
@@ -111,16 +102,16 @@
           <span id="val-conviction" class="trait-val">62%</span>
         </div>
         <input id="slider-conviction" data-trait="conviction" type="range" min="0" max="100" value="62" />
-        <span class="trait-desc">Density of the braided inner Hopf strata</span>
+        <span class="trait-desc">Tightness of the braided inner strata</span>
       </div>
 
       <div class="trait-row">
         <div class="trait-label-row">
           <label for="slider-history">History</label>
-          <span id="val-history" class="trait-val">58%</span>
+          <span id="val-history" class="trait-val">56%</span>
         </div>
-        <input id="slider-history" data-trait="history" type="range" min="0" max="100" value="58" />
-        <span class="trait-desc">Depth of striations and 3D kintsugi seams</span>
+        <input id="slider-history" data-trait="history" type="range" min="0" max="100" value="56" />
+        <span class="trait-desc">Depth of striations and kintsugi memory seams</span>
       </div>
 
       <div class="trait-row">
@@ -129,7 +120,7 @@
           <span id="val-permeability" class="trait-val">64%</span>
         </div>
         <input id="slider-permeability" data-trait="permeability" type="range" min="0" max="100" value="64" />
-        <span class="trait-desc">How loosely the outer perimeter reaches into space</span>
+        <span class="trait-desc">How loosely the outer perimeter reaches into the room</span>
       </div>
 
       <div class="trait-row">
@@ -172,7 +163,7 @@
       <span class="dock-sep" aria-hidden="true"></span>
 
       <div class="dock-group">
-        <button id="btn-encounter" class="dock-btn accent-btn" type="button" aria-pressed="false" title="Summon a second 3D soul (E)">
+        <button id="btn-encounter" class="dock-btn accent-btn" type="button" aria-pressed="false" title="Summon a second soul (E)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
             <circle cx="9.5" cy="12" r="6" />
             <circle cx="14.5" cy="12" r="6" />
@@ -200,43 +191,33 @@
         <p>
           Nobody has empirically photographed a soul, so any honest picture starts by asking what the word actually
           points to across philosophy, human experience, and perception, then translating those properties into light
-          and geometry.
+          and motion.
         </p>
 
         <ul class="vision-list">
           <li>
             <strong>A process, not an object.</strong> Almost every atom in your body turns over across a lifetime, yet
             you remain recognizably yourself. That makes selfhood closer to a flame, a river eddy, or a standing wave
-            than a solid statue. In 3D, four nested optical shells slide past one another with parallax instead of
-            forming a closed opaque surface.
+            than a solid statue or neat glowing orb.
           </li>
           <li>
             <strong>Known by refraction, not opacity.</strong> Two people can stand in the exact same room and walk out
-            having lived two different worlds. A soul bends what passes through it. Fresnel glass translucency and
-            chromatic pool-floor caustics capture how light splits across shifting inner density.
+            having lived two different worlds. A soul bends what passes through it, the way moving water fractures
+            sunlight across a pool floor.
           </li>
           <li>
-            <strong>Memory as curved geometry.</strong> Weather passes and forgets itself, while a soul keeps score.
-            Old convictions settle into slow concentric strata at the center, and major wounds or loves leave permanent
-            3D kintsugi seams that bend nearby currents around them. Hold still anywhere on the volume to etch one.
+            <strong>Memory as curved space.</strong> Weather passes and forgets itself, while a soul keeps score. Old
+            convictions settle into slow concentric strata at the center, and major wounds, obsessions, or loves leave
+            permanent kintsugi folds that bend nearby currents around them. Press and hold anywhere to etch one.
           </li>
           <li>
             <strong>Legible in interference.</strong> Half of who a person is only appears when another presence enters
-            the room. Switch on <em>Two Souls</em> and orbit around the gap: hyperbolic standing waves and shared
-            filament bridges form directly between the two cores.
+            the room. Switch on <em>Two Souls</em> and bring the companion close: hyperbolic standing waves and shared
+            filament bridges form directly in the gap between them.
           </li>
         </ul>
 
-        <p>
-          Moving into 3D matters because no angle ever shows the whole of a person at once. Some imprints sit buried on
-          the far side of the volume, and zooming inward passes straight through the outer weather into the slower
-          braided heart.
-        </p>
-
         <div class="vision-keys">
-          <span><kbd>Drag</kbd> Orbit 3D</span>
-          <span><kbd>Scroll</kbd> Zoom core</span>
-          <span><kbd>Hold</kbd> Etch 3D imprint</span>
           <span><kbd>1</kbd>-<kbd>5</kbd> Moods</span>
           <span><kbd>E</kbd> Two Souls</span>
           <span><kbd>M</kbd> Listen</span>

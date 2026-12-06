@@ -43,11 +43,7 @@ body {
   height: 100%;
   display: block;
   touch-action: none;
-  cursor: grab;
-}
-
-#soul-canvas:active {
-  cursor: grabbing;
+  cursor: crosshair;
 }
 
 /* --- WebGL Fallback --- */

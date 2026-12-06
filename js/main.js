@@ -1,7 +1,8 @@
-// Main interactive application loop and UI orchestration for Anima 3D.
+// Main interactive application loop and UI orchestration for Anima.
 
 import { MOODS, LENSES, CONTEXT_NOTES } from './presets.js';
-import { Anima3D } from './soul3d.js';
+import { SoulSimulation } from './simulation.js';
+import { SoulRenderer } from './renderer.js';
 import { SoulAudio } from './audio.js';
 
 const canvas = document.getElementById('soul-canvas');
@@ -26,11 +27,13 @@ const reseedBtn = document.getElementById('btn-reseed');
 const clearImprintsBtn = document.getElementById('btn-clear-imprints');
 const traitSliders = Array.from(document.querySelectorAll('[data-trait]'));
 
-let soul = null;
+let sim = null;
+let renderer = null;
 const audio = new SoulAudio();
 
 try {
-  soul = new Anima3D(canvas);
+  sim = new SoulSimulation();
+  renderer = new SoulRenderer(canvas);
 } catch (err) {
   console.error(err);
   if (fallbackEl) {
@@ -38,31 +41,26 @@ try {
   }
 }
 
-if (soul) {
+if (sim && renderer) {
   let lastTime = performance.now();
   let lastNoteText = '';
   let noteCooldown = 0;
   let hasInteracted = false;
 
-  // Distinguish smoothly between 3D Orbit dragging and Press-and-Hold imprinting
-  let pointerDown = false;
-  let downX = 0;
-  let downY = 0;
-  let holdTimer = null;
-
-  function clientToNDC(clientX, clientY) {
+  function clientToWorld(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
-    const x = ((clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
-    const y = -(((clientY - rect.top) / Math.max(rect.height, 1)) * 2 - 1);
-    return [x, y];
+    const u = (clientX - rect.left) / Math.max(rect.width, 1);
+    const v = 1.0 - (clientY - rect.top) / Math.max(rect.height, 1);
+    const aspect = rect.width / Math.max(rect.height, 1);
+    return [(u - 0.5) * 2.0 * aspect, (v - 0.5) * 2.0];
   }
 
   function updateImprintBadge() {
-    const userCount = soul.getUserImprintCount();
+    const userCount = sim.getUserImprintCount();
     if (imprintCountEl) {
       imprintCountEl.textContent =
         userCount === 0
-          ? '4 ancestral imprints'
+          ? '3 ancestral imprints'
           : `${userCount} ${userCount === 1 ? 'imprint' : 'imprints'} etched`;
     }
     if (clearImprintsBtn) {
@@ -81,26 +79,23 @@ if (soul) {
   }
 
   function resolveFieldNote() {
-    if (soul.isHolding && soul.holdTime > 0.08) {
+    if (sim.isHolding && sim.holdTime > 0.12) {
       return CONTEXT_NOTES.imprinting;
     }
-    if (soul.encounterTarget > 0.5) {
-      return soul.bridgeIntimacy > 0.32 ? CONTEXT_NOTES.encounterNear : CONTEXT_NOTES.encounterFar;
+    if (sim.encounterTarget > 0.5) {
+      return sim.bridgeIntimacy > 0.36 ? CONTEXT_NOTES.encounterNear : CONTEXT_NOTES.encounterFar;
     }
-    if (soul.cameraDistance < 2.35) {
-      return CONTEXT_NOTES.closeCore;
-    }
-    if (soul.agitation > 0.36) {
+    if (sim.agitation > 0.36) {
       return CONTEXT_NOTES.startle;
     }
-    if (soul.warmth > 0.48 && soul.pointerActive > 0.5) {
+    if (sim.warmth > 0.48 && sim.pointerActive > 0.5) {
       return CONTEXT_NOTES.warm;
     }
-    const lens = LENSES[soul.lensId];
+    const lens = LENSES[sim.lensId];
     if (lens && lens.note) {
       return lens.note;
     }
-    return MOODS[soul.moodId].note;
+    return MOODS[sim.moodId].note;
   }
 
   function markInteracted() {
@@ -109,24 +104,11 @@ if (soul) {
     hintEl?.classList.add('is-subtle');
   }
 
-  function clearHoldTimer() {
-    if (holdTimer !== null) {
-      window.clearTimeout(holdTimer);
-      holdTimer = null;
-    }
-  }
-
-  // --- 3D Pointer Interaction (Hover, Orbit Drag, Hold-to-Imprint) ---
   canvas.addEventListener('pointermove', (e) => {
-    const [nx, ny] = clientToNDC(e.clientX, e.clientY);
-    soul.updatePointerNDC(nx, ny, true);
-
-    if (pointerDown && !soul.isHolding) {
-      const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
-      if (moved > 8) {
-        // User is orbiting the 3D camera
-        clearHoldTimer();
-      }
+    const [wx, wy] = clientToWorld(e.clientX, e.clientY);
+    sim.updatePointer(wx, wy, true);
+    if (sim.isHolding) {
+      sim.moveHold(wx, wy);
     }
   });
 
@@ -135,47 +117,35 @@ if (soul) {
     markInteracted();
     setTraitsOpen(false);
 
-    pointerDown = true;
-    downX = e.clientX;
-    downY = e.clientY;
-    const [nx, ny] = clientToNDC(e.clientX, e.clientY);
-    soul.updatePointerNDC(nx, ny, true);
-
-    clearHoldTimer();
-    const delayMs = e.shiftKey ? 20 : 210;
-    holdTimer = window.setTimeout(() => {
-      holdTimer = null;
-      if (!pointerDown) return;
-      soul.controls.enabled = false;
-      soul.beginHoldNDC(nx, ny);
-    }, delayMs);
+    const [wx, wy] = clientToWorld(e.clientX, e.clientY);
+    sim.updatePointer(wx, wy, true);
+    sim.beginHold(wx, wy);
+    canvas.setPointerCapture(e.pointerId);
   });
 
-  function finishPointer() {
-    pointerDown = false;
-    clearHoldTimer();
-    soul.controls.enabled = true;
-    if (soul.isHolding) {
-      const forged = soul.endHold();
-      if (forged) {
-        audio.playImprintChime(forged.x, forged.strength);
-        updateImprintBadge();
-      }
+  function finishHold(e) {
+    if (!sim.isHolding) return;
+    if (e && canvas.hasPointerCapture(e.pointerId)) {
+      canvas.releasePointerCapture(e.pointerId);
+    }
+    const forged = sim.endHold();
+    if (forged) {
+      audio.playImprintChime(forged.x, forged.strength);
+      updateImprintBadge();
     }
   }
 
-  window.addEventListener('pointerup', finishPointer);
-  window.addEventListener('pointercancel', finishPointer);
+  canvas.addEventListener('pointerup', finishHold);
+  canvas.addEventListener('pointercancel', finishHold);
   canvas.addEventListener('pointerleave', () => {
-    if (!soul.isHolding) {
-      soul.updatePointerNDC(0, 0, false);
+    if (!sim.isHolding) {
+      sim.updatePointer(0, 0, false);
     }
   });
 
-  // --- Mood Controls ---
   function selectMood(moodId) {
     if (!MOODS[moodId]) return;
-    soul.setMood(moodId);
+    sim.setMood(moodId);
     audio.setMood(moodId);
     for (const btn of moodButtons) {
       const active = btn.dataset.mood === moodId;
@@ -192,10 +162,9 @@ if (soul) {
     });
   }
 
-  // --- Lens Controls ---
   function selectLens(lensId) {
     if (!LENSES[lensId]) return;
-    soul.setLens(lensId);
+    sim.setLens(lensId);
     for (const btn of lensButtons) {
       const active = btn.dataset.lens === lensId;
       btn.classList.toggle('is-active', active);
@@ -211,18 +180,16 @@ if (soul) {
     });
   }
 
-  // --- Encounter (Two Souls) Toggle ---
   function toggleEncounter() {
     markInteracted();
-    const next = soul.encounterTarget < 0.5;
-    soul.setEncounter(next);
+    const next = sim.encounterTarget < 0.5;
+    sim.setEncounter(next);
     encounterBtn?.classList.toggle('is-active', next);
     encounterBtn?.setAttribute('aria-pressed', String(next));
     noteCooldown = 0;
   }
   encounterBtn?.addEventListener('click', toggleEncounter);
 
-  // --- Traits Popover ---
   function setTraitsOpen(open) {
     traitsPanel?.classList.toggle('is-open', open);
     traitsBtn?.setAttribute('aria-expanded', String(open));
@@ -239,29 +206,29 @@ if (soul) {
   for (const slider of traitSliders) {
     const key = slider.dataset.trait;
     const outEl = document.getElementById(`val-${key}`);
-    slider.value = String(Math.round(soul.traits[key] * 100));
+    slider.value = String(Math.round(sim.traits[key] * 100));
     if (outEl) outEl.textContent = `${slider.value}%`;
 
     slider.addEventListener('input', () => {
       const v = Number(slider.value) / 100;
-      soul.setTrait(key, v);
+      sim.setTrait(key, v);
       if (outEl) outEl.textContent = `${slider.value}%`;
     });
   }
 
   reseedBtn?.addEventListener('click', () => {
     markInteracted();
-    soul.reseed();
+    sim.reseed();
+    renderer.clearTrails();
     updateImprintBadge();
     audio.playImprintChime(0, 0.72);
   });
 
   clearImprintsBtn?.addEventListener('click', () => {
-    soul.clearUserImprints();
+    sim.clearUserImprints();
     updateImprintBadge();
   });
 
-  // --- Sound Toggle ---
   function toggleSound() {
     const on = audio.toggle();
     soundBtn?.classList.toggle('is-active', on);
@@ -271,7 +238,6 @@ if (soul) {
   }
   soundBtn?.addEventListener('click', toggleSound);
 
-  // --- Vision / Essay Drawer ---
   function setVisionOpen(open) {
     visionDrawer?.classList.toggle('is-open', open);
     visionDrawer?.setAttribute('aria-hidden', String(!open));
@@ -289,7 +255,6 @@ if (soul) {
   visionCloseBtn?.addEventListener('click', () => setVisionOpen(false));
   drawerScrim?.addEventListener('click', () => setVisionOpen(false));
 
-  // --- Hide / Restore UI Chrome ---
   function setUiHidden(hidden) {
     document.body.classList.toggle('ui-hidden', hidden);
     if (hidden) {
@@ -300,7 +265,6 @@ if (soul) {
   hideUiBtn?.addEventListener('click', () => setUiHidden(true));
   restoreUiBtn?.addEventListener('click', () => setUiHidden(false));
 
-  // --- Keyboard Shortcuts ---
   const moodOrder = ['stillness', 'longing', 'wonder', 'grief', 'fierce'];
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -314,7 +278,8 @@ if (soul) {
     } else if (k === 'm') {
       toggleSound();
     } else if (k === 'r') {
-      soul.reseed();
+      sim.reseed();
+      renderer.clearTrails();
       updateImprintBadge();
     } else if (k === 'h') {
       setUiHidden(!document.body.classList.contains('ui-hidden'));
@@ -325,18 +290,19 @@ if (soul) {
     }
   });
 
-  window.addEventListener('resize', () => soul.resize());
+  window.addEventListener('resize', () => renderer.resize());
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
 
   updateImprintBadge();
-  setFieldNote(MOODS[soul.moodId].note);
+  setFieldNote(MOODS[sim.moodId].note);
 
   function frame(now) {
     const dt = (now - lastTime) / 1000;
     lastTime = now;
 
-    soul.step(dt);
-    audio.update(soul);
+    sim.step(dt);
+    renderer.render(sim);
+    audio.update(sim);
 
     noteCooldown -= dt;
     if (noteCooldown <= 0) {
