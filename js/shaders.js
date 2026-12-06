@@ -23,6 +23,7 @@ in vec2 v_uv;
 out vec4 fragColor;
 
 uniform vec2 u_resolution;
+uniform float u_viewScale;
 uniform float u_time;
 uniform float u_seed;
 
@@ -277,7 +278,7 @@ SoulField evaluateSoul(
 
 void main() {
   vec2 aspect = vec2(u_resolution.x / max(u_resolution.y, 1.0), 1.0);
-  vec2 p = (v_uv - 0.5) * 2.0 * aspect;
+  vec2 p = (v_uv - 0.5) * 2.0 * aspect * u_viewScale;
 
   vec2 warpedP = p;
   vec3 imprintGlow = vec3(0.0);
@@ -429,20 +430,21 @@ out vec4 fragColor;
 
 uniform sampler2D u_prevTrails;
 uniform vec2 u_resolution;
+uniform float u_viewScale;
 uniform float u_time;
 uniform float u_fade;
 uniform float u_advect;
 
 void main() {
   vec2 aspect = vec2(u_resolution.x / max(u_resolution.y, 1.0), 1.0);
-  vec2 p = (v_uv - 0.5) * 2.0 * aspect;
+  vec2 p = (v_uv - 0.5) * 2.0 * aspect * u_viewScale;
 
   vec2 drift = vec2(
     sin(p.y * 3.0 + u_time * 0.42) * 0.6 + cos(p.x * 2.5 - u_time * 0.34) * 0.4,
     cos(p.x * 2.9 - u_time * 0.4) * 0.6 - sin(p.y * 2.7 + u_time * 0.36) * 0.4
   );
 
-  vec2 uvShift = (drift * u_advect) / aspect;
+  vec2 uvShift = (drift * u_advect) / (aspect * u_viewScale);
   vec4 prev = texture(u_prevTrails, clamp(v_uv - uvShift, 0.001, 0.999));
 
   vec3 decayed = max(prev.rgb * u_fade - 0.001, 0.0);

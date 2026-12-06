@@ -56,6 +56,7 @@ export class SoulSimulation {
   constructor() {
     this.time = 0;
     this.aspect = 16 / 9;
+    this.viewScale = 1.0;
 
     this.moodId = 'stillness';
     this.lensId = 'whole';
@@ -206,8 +207,13 @@ export class SoulSimulation {
     this.encounterTarget = enabled ? 1 : 0;
     if (enabled) {
       if (Math.hypot(this.soul2Pos[0] - this.soul1Pos[0], this.soul2Pos[1] - this.soul1Pos[1]) < 0.25) {
-        this.soul2Pos[0] = Math.min(0.62, this.aspect * 0.44);
-        this.soul2Pos[1] = 0.04;
+        if (this.aspect < 0.85) {
+          this.soul2Pos[0] = 0.22;
+          this.soul2Pos[1] = -0.48;
+        } else {
+          this.soul2Pos[0] = Math.min(0.62, this.aspect * 0.44);
+          this.soul2Pos[1] = 0.04;
+        }
       }
     }
   }
@@ -367,23 +373,30 @@ export class SoulSimulation {
     const breathDriftX = Math.sin(this.time * 0.31 + this.seed) * 0.032;
     const breathDriftY = Math.cos(this.time * 0.24 + this.seed * 1.3) * 0.026;
 
-    const rest1X = lerp(0, -Math.min(0.46, this.aspect * 0.31), this.encounter);
-    const rest1Y = lerp(0, 0.015, this.encounter);
+    const isPortrait = this.aspect < 0.85;
+    const rest1X = lerp(0, isPortrait ? -0.17 : -Math.min(0.46, this.aspect * 0.31), this.encounter);
+    const rest1Y = lerp(0, isPortrait ? 0.38 : 0.015, this.encounter);
 
     let target1X = rest1X + breathDriftX;
     let target1Y = rest1Y + breathDriftY;
 
     if (this.encounter > 0.05) {
-      const auto2X = Math.min(0.48, this.aspect * 0.33) + Math.cos(this.time * 0.37) * 0.12;
-      const auto2Y = Math.sin(this.time * 0.49) * 0.14;
+      const auto2X = isPortrait
+        ? 0.17 + Math.cos(this.time * 0.37) * 0.09
+        : Math.min(0.48, this.aspect * 0.33) + Math.cos(this.time * 0.37) * 0.12;
+      const auto2Y = isPortrait
+        ? -0.38 + Math.sin(this.time * 0.49) * 0.11
+        : Math.sin(this.time * 0.49) * 0.14;
 
+      const boundX = this.aspect * this.viewScale * 0.82;
+      const boundY = this.viewScale * 0.78;
       const want2X =
         this.pointerTargetActive > 0.5 && !this.isHolding
-          ? clamp(this.pointerPos[0], -this.aspect * 0.82, this.aspect * 0.82)
+          ? clamp(this.pointerPos[0], -boundX, boundX)
           : auto2X;
       const want2Y =
         this.pointerTargetActive > 0.5 && !this.isHolding
-          ? clamp(this.pointerPos[1], -0.78, 0.78)
+          ? clamp(this.pointerPos[1], -boundY, boundY)
           : auto2Y;
 
       const spring = 4.2;
@@ -623,7 +636,7 @@ export class SoulSimulation {
       this.px[i] = nxPos;
       this.py[i] = nyPos;
 
-      if (Math.abs(nxPos) > this.aspect * 1.15 || Math.abs(nyPos) > 1.15) {
+      if (Math.abs(nxPos) > this.aspect * this.viewScale * 1.15 || Math.abs(nyPos) > this.viewScale * 1.15) {
         this._respawnParticle(i, false);
         continue;
       }

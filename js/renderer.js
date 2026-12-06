@@ -96,6 +96,7 @@ export class SoulRenderer {
     this.fieldProg = createProgram(gl, FULLSCREEN_VERT, FIELD_FRAG);
     this.fieldU = getUniforms(gl, this.fieldProg, [
       'u_resolution',
+      'u_viewScale',
       'u_time',
       'u_seed',
       'u_soul1Pos',
@@ -135,6 +136,7 @@ export class SoulRenderer {
     this.trailFadeU = getUniforms(gl, this.trailFadeProg, [
       'u_prevTrails',
       'u_resolution',
+      'u_viewScale',
       'u_time',
       'u_fade',
       'u_advect'
@@ -284,7 +286,9 @@ export class SoulRenderer {
   render(sim) {
     const gl = this.gl;
     const aspect = this.width / Math.max(this.height, 1);
+    const viewScale = Math.max(1.0, 0.88 / Math.max(aspect, 0.35));
     sim.aspect = aspect;
+    sim.viewScale = viewScale;
 
     // Pass 1: Continuous Refractive Field & Caustics
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneFBO.fbo);
@@ -294,6 +298,7 @@ export class SoulRenderer {
 
     const fu = this.fieldU;
     gl.uniform2f(fu.u_resolution, this.sceneFBO.w, this.sceneFBO.h);
+    gl.uniform1f(fu.u_viewScale, viewScale);
     gl.uniform1f(fu.u_time, sim.time);
     gl.uniform1f(fu.u_seed, sim.seed);
     gl.uniform2fv(fu.u_soul1Pos, sim.soul1Pos);
@@ -348,6 +353,7 @@ export class SoulRenderer {
     gl.bindTexture(gl.TEXTURE_2D, readTrail.tex);
     gl.uniform1i(this.trailFadeU.u_prevTrails, 0);
     gl.uniform2f(this.trailFadeU.u_resolution, writeTrail.w, writeTrail.h);
+    gl.uniform1f(this.trailFadeU.u_viewScale, viewScale);
     gl.uniform1f(this.trailFadeU.u_time, sim.time);
     const fade = 0.946 - sim.traits.tempo * 0.022 + sim.cur.lensWeights[2] * 0.015;
     gl.uniform1f(this.trailFadeU.u_fade, Math.min(fade, 0.962));
@@ -359,14 +365,14 @@ export class SoulRenderer {
     gl.blendFunc(gl.ONE, gl.ONE);
 
     gl.useProgram(this.filamentProg);
-    gl.uniform2f(this.filamentU.u_aspectInv, 1.0 / aspect, 1.0);
+    gl.uniform2f(this.filamentU.u_aspectInv, 1.0 / (aspect * viewScale), 1.0 / viewScale);
     gl.bindVertexArray(this.lineVAO);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.lineVBO);
     gl.bufferData(gl.ARRAY_BUFFER, sim.lineVertexData, gl.STREAM_DRAW);
     gl.drawArrays(gl.LINES, 0, sim.count * 2);
 
     gl.useProgram(this.sparkProg);
-    gl.uniform2f(this.sparkU.u_aspectInv, 1.0 / aspect, 1.0);
+    gl.uniform2f(this.sparkU.u_aspectInv, 1.0 / (aspect * viewScale), 1.0 / viewScale);
     gl.uniform1f(this.sparkU.u_dpr, this.dpr);
     gl.bindVertexArray(this.sparkVAO);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.sparkVBO);

@@ -52,7 +52,8 @@ if (sim && renderer) {
     const u = (clientX - rect.left) / Math.max(rect.width, 1);
     const v = 1.0 - (clientY - rect.top) / Math.max(rect.height, 1);
     const aspect = rect.width / Math.max(rect.height, 1);
-    return [(u - 0.5) * 2.0 * aspect, (v - 0.5) * 2.0];
+    const vs = sim.viewScale || 1.0;
+    return [(u - 0.5) * 2.0 * aspect * vs, (v - 0.5) * 2.0 * vs];
   }
 
   function updateImprintBadge() {
