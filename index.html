@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Anima | How a Soul Might Look</title>
+    <meta
+      name="description"
+      content="An interactive 3D optical and acoustic study imagining what a soul would look like: nested volumetric strata, pool-floor refraction, kintsugi memory folds, and standing waves between two presences."
+    />
+    <meta property="og:title" content="Anima | How a Soul Might Look" />
+    <meta
+      property="og:description"
+      content="Orbit a living 3D refraction study of a soul: concentric time-strata, kintsugi memory seams, electric outer tendrils, and two-soul interference."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://reyml.github.io/anima/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Anima | How a Soul Might Look" />
+    <meta
+      name="twitter:description"
+      content="An interactive 3D study of what a soul might look like: nested optical refraction, kintsugi memory folds, and relational standing waves."
+    />
+    <meta name="twitter:image" content="https://reyml.github.io/anima/og.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/build/three.module.min.js",
+          "three/addons/": "./vendor/three/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="soul-canvas" aria-label="Interactive 3D visualization of a soul as nested refraction, braided filaments, and memory seams"></canvas>
+
+    <div id="webgl-fallback" class="fallback" hidden>
+      <div class="fallback-card">
+        <h1>ANIMA</h1>
+        <p>This interactive 3D study requires WebGL2 to render live volumetric refraction and braided filaments.</p>
+      </div>
+    </div>
+
+    <!-- Top Chrome -->
+    <header class="hud-top">
+      <div class="brand">
+        <h1 class="brand-title">ANIMA</h1>
+        <p class="brand-sub">A 3D study in how a soul might look</p>
+      </div>
+
+      <div class="top-actions ui-interactive">
+        <button id="btn-sound" class="pill-btn" type="button" aria-pressed="false" title="Toggle generative harmonic audio (M)">
+          <span class="sound-bars" aria-hidden="true">
+            <i></i><i></i><i></i>
+          </span>
+          <span class="btn-label">Listen</span>
+        </button>
+
+        <button id="btn-vision" class="pill-btn" type="button" aria-expanded="false" aria-controls="vision-drawer">
+          <span>On this vision</span>
+        </button>
+
+        <button id="btn-hide-ui" class="pill-btn icon-only" type="button" aria-label="Hide interface" title="Hide interface (H)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.8 21.8 0 0 1 5.06-6.94" />
+            <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19" />
+            <line x1="1" y1="1" x2="23" y2="23" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Quiet Restore UI Button -->
+    <button id="btn-restore-ui" class="restore-ui ui-interactive" type="button" title="Show interface (H or Esc)">
+      Show controls
+    </button>
+
+    <!-- Bottom-Left Live Field Note -->
+    <aside class="field-caption" aria-live="polite">
+      <p id="field-note" class="field-note">
+        At stillness, nested strata turn slowly at the core while fine filaments listen to the dark room.
+      </p>
+      <div class="field-meta">
+        <span id="gesture-hint" class="gesture-hint">
+          Drag to orbit &middot; Scroll to peer inside &middot; Hold in place to etch an imprint
+        </span>
+        <span class="meta-dot" aria-hidden="true">&middot;</span>
+        <span id="imprint-count" class="imprint-count">4 ancestral imprints</span>
+      </div>
+    </aside>
+
+    <!-- Traits Popover -->
+    <section id="traits-panel" class="traits-panel ui-interactive" aria-label="Soul traits and geometry">
+      <div class="traits-header">
+        <span class="traits-title">Anatomy &amp; Seed</span>
+        <span class="traits-hint">Every volume weaves differently</span>
+      </div>
+
+      <div class="trait-row">
+        <div class="trait-label-row">
+          <label for="slider-conviction">Conviction</label>
+          <span id="val-conviction" class="trait-val">62%</span>
+        </div>
+        <input id="slider-conviction" data-trait="conviction" type="range" min="0" max="100" value="62" />
+        <span class="trait-desc">Density of the braided inner Hopf strata</span>
+      </div>
+
+      <div class="trait-row">
+        <div class="trait-label-row">
+          <label for="slider-history">History</label>
+          <span id="val-history" class="trait-val">58%</span>
+        </div>
+        <input id="slider-history" data-trait="history" type="range" min="0" max="100" value="58" />
+        <span class="trait-desc">Depth of striations and 3D kintsugi seams</span>
+      </div>
+
+      <div class="trait-row">
+        <div class="trait-label-row">
+          <label for="slider-permeability">Permeability</label>
+          <span id="val-permeability" class="trait-val">64%</span>
+        </div>
+        <input id="slider-permeability" data-trait="permeability" type="range" min="0" max="100" value="64" />
+        <span class="trait-desc">How loosely the outer perimeter reaches into space</span>
+      </div>
+
+      <div class="trait-row">
+        <div class="trait-label-row">
+          <label for="slider-tempo">Tempo</label>
+          <span id="val-tempo" class="trait-val">48%</span>
+        </div>
+        <input id="slider-tempo" data-trait="tempo" type="range" min="0" max="100" value="48" />
+        <span class="trait-desc">Slow heavy memory vs. fast bright restlessness</span>
+      </div>
+
+      <div class="traits-footer">
+        <button id="btn-reseed" class="mini-action" type="button" title="Generate a new soul seed (R)">
+          New soul
+        </button>
+        <button id="btn-clear-imprints" class="mini-action" type="button" disabled>
+          Clear imprints
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Floating Dock -->
+    <nav class="dock ui-interactive" aria-label="Soul atmosphere and perception controls">
+      <div class="dock-group" role="group" aria-label="Atmosphere">
+        <button class="dock-btn is-active" data-mood="stillness" type="button" aria-pressed="true">Stillness</button>
+        <button class="dock-btn" data-mood="longing" type="button" aria-pressed="false">Longing</button>
+        <button class="dock-btn" data-mood="wonder" type="button" aria-pressed="false">Wonder</button>
+        <button class="dock-btn" data-mood="grief" type="button" aria-pressed="false">Grief</button>
+        <button class="dock-btn" data-mood="fierce" type="button" aria-pressed="false">Fierce</button>
+      </div>
+
+      <span class="dock-sep" aria-hidden="true"></span>
+
+      <div class="dock-group" role="group" aria-label="Inspection lens">
+        <button class="dock-btn is-active" data-lens="whole" type="button" aria-pressed="true">Whole</button>
+        <button class="dock-btn" data-lens="caustics" type="button" aria-pressed="false">Caustics</button>
+        <button class="dock-btn" data-lens="memory" type="button" aria-pressed="false">Memory</button>
+      </div>
+
+      <span class="dock-sep" aria-hidden="true"></span>
+
+      <div class="dock-group">
+        <button id="btn-encounter" class="dock-btn accent-btn" type="button" aria-pressed="false" title="Summon a second 3D soul (E)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle cx="9.5" cy="12" r="6" />
+            <circle cx="14.5" cy="12" r="6" />
+          </svg>
+          <span>Two Souls</span>
+        </button>
+
+        <button id="btn-traits" class="dock-btn" type="button" aria-expanded="false" aria-controls="traits-panel">
+          <span>Traits</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Essay / Museum Placard Drawer -->
+    <div id="drawer-scrim" class="drawer-scrim ui-interactive" aria-hidden="true"></div>
+    <aside id="vision-drawer" class="vision-drawer ui-interactive" aria-hidden="true" aria-label="Notes on this vision">
+      <div class="vision-inner">
+        <div class="vision-top">
+          <span class="vision-kicker">Field Note &amp; Rationale</span>
+          <button id="btn-vision-close" class="close-btn" type="button" aria-label="Close note">&times;</button>
+        </div>
+
+        <h2 class="vision-heading">Why imagine a soul this way?</h2>
+
+        <p>
+          Nobody has empirically photographed a soul, so any honest picture starts by asking what the word actually
+          points to across philosophy, human experience, and perception, then translating those properties into light
+          and geometry.
+        </p>
+
+        <ul class="vision-list">
+          <li>
+            <strong>A process, not an object.</strong> Almost every atom in your body turns over across a lifetime, yet
+            you remain recognizably yourself. That makes selfhood closer to a flame, a river eddy, or a standing wave
+            than a solid statue. In 3D, four nested optical shells slide past one another with parallax instead of
+            forming a closed opaque surface.
+          </li>
+          <li>
+            <strong>Known by refraction, not opacity.</strong> Two people can stand in the exact same room and walk out
+            having lived two different worlds. A soul bends what passes through it. Fresnel glass translucency and
+            chromatic pool-floor caustics capture how light splits across shifting inner density.
+          </li>
+          <li>
+            <strong>Memory as curved geometry.</strong> Weather passes and forgets itself, while a soul keeps score.
+            Old convictions settle into slow concentric strata at the center, and major wounds or loves leave permanent
+            3D kintsugi seams that bend nearby currents around them. Hold still anywhere on the volume to etch one.
+          </li>
+          <li>
+            <strong>Legible in interference.</strong> Half of who a person is only appears when another presence enters
+            the room. Switch on <em>Two Souls</em> and orbit around the gap: hyperbolic standing waves and shared
+            filament bridges form directly between the two cores.
+          </li>
+        </ul>
+
+        <p>
+          Moving into 3D matters because no angle ever shows the whole of a person at once. Some imprints sit buried on
+          the far side of the volume, and zooming inward passes straight through the outer weather into the slower
+          braided heart.
+        </p>
+
+        <div class="vision-keys">
+          <span><kbd>Drag</kbd> Orbit 3D</span>
+          <span><kbd>Scroll</kbd> Zoom core</span>
+          <span><kbd>Hold</kbd> Etch 3D imprint</span>
+          <span><kbd>1</kbd>-<kbd>5</kbd> Moods</span>
+          <span><kbd>E</kbd> Two Souls</span>
+          <span><kbd>M</kbd> Listen</span>
+          <span><kbd>R</kbd> New soul</span>
+          <span><kbd>H</kbd> Hide UI</span>
+        </div>
+      </div>
+    </aside>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
